@@ -1,0 +1,56 @@
+enable
+configure terminal
+hostname EDGE
+no ip domain-lookup
+service password-encryption
+enable secret CampusLab1
+username admin secret CampusLab1
+ip domain-name campus.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+banner motd #Authorised access only#
+!
+interface GigabitEthernet0/0
+ description Link to CORE
+ ip address 10.0.0.1 255.255.255.252
+ ip nat inside
+ no shutdown
+interface GigabitEthernet0/2
+ description Link to HOSTEL-R
+ ip address 10.0.0.5 255.255.255.252
+ ip nat inside
+ no shutdown
+interface GigabitEthernet0/1
+ description Link to ISP
+ ip address 203.0.113.1 255.255.255.252
+ ip nat outside
+ no shutdown
+!
+ip route 0.0.0.0 0.0.0.0 203.0.113.2
+!
+router ospf 1
+ router-id 1.1.1.1
+ passive-interface default
+ no passive-interface GigabitEthernet0/0
+ no passive-interface GigabitEthernet0/2
+ network 10.0.0.0 0.0.0.3 area 0
+ network 10.0.0.4 0.0.0.3 area 0
+ default-information originate
+!
+! All campus addresses share the public address
+access-list 1 permit 10.10.0.0 0.0.255.255
+access-list 1 permit 10.20.0.0 0.0.255.255
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+!
+! Remote login: SSH only, and only from the Admin VLAN
+access-list 10 permit 10.10.30.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+line vty 0 4
+ access-class 10 in
+ transport input ssh
+ login local
+!
+end
+write memory

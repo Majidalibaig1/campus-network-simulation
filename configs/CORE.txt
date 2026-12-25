@@ -1,0 +1,126 @@
+enable
+configure terminal
+hostname CORE
+no ip domain-lookup
+service password-encryption
+enable secret CampusLab1
+username admin secret CampusLab1
+ip domain-name campus.local
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+banner motd #Authorised access only#
+!
+ip routing
+!
+vlan 10
+ name STUDENTS
+vlan 20
+ name FACULTY
+vlan 30
+ name ADMIN
+vlan 40
+ name SERVERS
+vlan 99
+ name MANAGEMENT
+vlan 999
+ name UNUSED
+!
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,20,30,40,99 root primary
+!
+interface FastEthernet0/1
+ description Link to EDGE
+ no switchport
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+interface FastEthernet0/2
+ description Trunk to ASW-ACADEMIC
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,99
+interface FastEthernet0/3
+ description Trunk to ASW-ADMIN
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,30,40,99
+interface range FastEthernet0/4 - 24
+ description Unused
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface range GigabitEthernet0/1 - 2
+ description Unused
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+!
+! Students may use servers and the internet, but not Admin or Management.
+! Replies are allowed so staff can still reach student PCs.
+ip access-list extended STUDENTS-IN
+ permit udp any any eq 67
+ permit icmp any any echo-reply
+ permit tcp any any established
+ deny ip 10.10.10.0 0.0.0.255 10.10.30.0 0.0.0.255
+ deny ip 10.10.10.0 0.0.0.255 10.10.99.0 0.0.0.255
+ deny ip 10.10.10.0 0.0.0.255 10.20.99.0 0.0.0.255
+ permit ip 10.10.10.0 0.0.0.255 any
+!
+interface Vlan10
+ description Students gateway
+ ip address 10.10.10.1 255.255.255.0
+ ip access-group STUDENTS-IN in
+ no shutdown
+interface Vlan20
+ description Faculty gateway
+ ip address 10.10.20.1 255.255.255.0
+ no shutdown
+interface Vlan30
+ description Admin gateway
+ ip address 10.10.30.1 255.255.255.0
+ no shutdown
+interface Vlan40
+ description Servers gateway
+ ip address 10.10.40.1 255.255.255.0
+ no shutdown
+interface Vlan99
+ description Management gateway
+ ip address 10.10.99.1 255.255.255.0
+ no shutdown
+!
+ip dhcp excluded-address 10.10.10.1 10.10.10.20
+ip dhcp excluded-address 10.10.20.1 10.10.20.20
+ip dhcp excluded-address 10.10.30.1 10.10.30.20
+ip dhcp pool STUDENTS
+ network 10.10.10.0 255.255.255.0
+ default-router 10.10.10.1
+ dns-server 10.10.40.10
+ip dhcp pool FACULTY
+ network 10.10.20.0 255.255.255.0
+ default-router 10.10.20.1
+ dns-server 10.10.40.10
+ip dhcp pool ADMIN
+ network 10.10.30.0 255.255.255.0
+ default-router 10.10.30.1
+ dns-server 10.10.40.10
+!
+router ospf 1
+ router-id 2.2.2.2
+ passive-interface default
+ no passive-interface FastEthernet0/1
+ network 10.0.0.0 0.0.0.3 area 0
+ network 10.10.0.0 0.0.255.255 area 0
+!
+! Remote login: SSH only, and only from the Admin VLAN
+access-list 10 permit 10.10.30.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+line vty 0 4
+ access-class 10 in
+ transport input ssh
+ login local
+!
+end
+write memory

@@ -1,0 +1,29 @@
+{
+  "devices": {
+    "EDGE": "2911",
+    "CORE": "3560-24PS",
+    "HOSTEL-R": "2911",
+    "ISP": "2911",
+    "ASW-ACADEMIC": "2960-24TT",
+    "ASW-ADMIN": "2960-24TT",
+    "ASW-HOSTEL": "2960-24TT"
+  },
+  "links": [
+    ["ISP", "GigabitEthernet0/1", "EDGE", "GigabitEthernet0/1"],
+    ["EDGE", "GigabitEthernet0/0", "CORE", "FastEthernet0/1"],
+    ["EDGE", "GigabitEthernet0/2", "HOSTEL-R", "GigabitEthernet0/1"],
+    ["CORE", "FastEthernet0/2", "ASW-ACADEMIC", "FastEthernet0/3"],
+    ["CORE", "FastEthernet0/3", "ASW-ADMIN", "FastEthernet0/4"],
+    ["HOSTEL-R", "GigabitEthernet0/0", "ASW-HOSTEL", "FastEthernet0/1"]
+  ],
+  "hosts": {
+    "PC-STUDENT": {"device": "ASW-ACADEMIC", "port": "FastEthernet0/1", "ip": "dhcp"},
+    "PC-FACULTY": {"device": "ASW-ACADEMIC", "port": "FastEthernet0/2", "ip": "dhcp"},
+    "PC-ADMIN": {"device": "ASW-ADMIN", "port": "FastEthernet0/1", "ip": "dhcp"},
+    "SRV-CAMPUS": {"device": "ASW-ADMIN", "port": "FastEthernet0/2", "ip": "10.10.40.10/24", "gateway": "10.10.40.1"},
+    "PC-LIBRARY": {"device": "ASW-ADMIN", "port": "FastEthernet0/3", "ip": "dhcp"},
+    "PC-RESIDENT": {"device": "ASW-HOSTEL", "port": "FastEthernet0/2", "ip": "dhcp"},
+    "LAPTOP-GUEST": {"device": "ASW-HOSTEL", "port": "FastEthernet0/3", "ip": "dhcp"},
+    "SRV-INTERNET": {"device": "ISP", "port": "GigabitEthernet0/0", "ip": "198.51.100.10/24", "gateway": "198.51.100.1"}
+  }
+}

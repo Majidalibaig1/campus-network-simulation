@@ -1,0 +1,18 @@
+enable
+configure terminal
+hostname ISP
+no ip domain-lookup
+!
+! Stands in for the internet. It has no route to the campus's private addresses,
+! so the campus can only be reached through NAT.
+interface GigabitEthernet0/1
+ description Link to EDGE
+ ip address 203.0.113.2 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/0
+ description Internet server network
+ ip address 198.51.100.1 255.255.255.0
+ no shutdown
+!
+end
+write memory
